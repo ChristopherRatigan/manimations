@@ -4,10 +4,15 @@ from scipy.stats import norm
 import pandas as pd
 
 def binormal(t,m_N,s_N,m_P,s_P):
+    """Return the ROC point corresponding to
+    a binormal model with means m_N and m_P,
+    standard deviations s_N and s_P,
+    and cutoff threshold t."""
     return (1-norm.cdf(t,loc=m_N,scale=s_N),1-norm.cdf(t,loc=m_P,scale=s_P))
 
 def get_left_endpoint(pnt,T,threeD=False):
-    #(pnt)
+    """Gets the left endpoint of the isoperformance segment
+    through pnt with aggregate cost paraemter T"""
     h,k=pnt[0],pnt[1]
     if(T==0): #horizontal
         return (0,k,0)
