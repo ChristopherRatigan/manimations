@@ -35,6 +35,9 @@ def get_left_endpoint(pnt,T,threeD=False):
 
     
 def get_right_endpoint(pnt,T, threeD=False):
+    """Get the right endpoint of the isoperformance line in ROC space through a given pnt
+    with cost parameter T.  If threeD is set to true, the right endpoint is returned
+    as a point with z coordinate T rather than the default of 0."""
     h,k=pnt[0],pnt[1]
     if(T==0): #horizontal
         return (1,k,0)
@@ -55,9 +58,11 @@ def get_right_endpoint(pnt,T, threeD=False):
             return (1,(T/(1-T))*(1-h)+k,T)
         
 def cost(pnt,T):
+    """Utility function to calculate the cost of a point pnt=[fpr, tpr] with aggregate cost parameter T."""
     return pnt[0]*T+(1-pnt[1])*(1-T)
 
 def get_best_pnt(roc_curve,T,threeD=False):
+    """Given an roc curve and a fixed cost parameter T, find the lowest cost point on the roc curve."""
     df=pd.DataFrame( roc_curve,columns=["fpr","tpr","z"])
     df.to_csv()
     df['cost']=df["fpr"]*T+(1-df["tpr"])*(1-T)
@@ -66,6 +71,12 @@ def get_best_pnt(roc_curve,T,threeD=False):
     return df[df["cost"]==min(df["cost"])][["fpr","tpr","z"]].values[0]
 
 def vert_seg(roc_curve,prev,next,idx):
+    """Utility function to plot the vertical singularities of an roc surface.
+    Arguments: 
+    roc_curve: an roc_curve as a pandas DataFrame.
+    prev: The previous point on the curve.
+    next: The next point on the curve.
+    idx: The row index of the current point"""
     t_range=[0,1]
     h,k=roc_curve.iloc[idx,0],roc_curve.iloc[idx,1]
     x0,y0=prev.iloc[idx,0],prev.iloc[idx,1]
@@ -79,6 +90,8 @@ def vert_seg(roc_curve,prev,next,idx):
 
 
 def get_vertical_segments(roc_curve,axes):
+    """Funcction to find the vertical singularities of
+    the roc surface associated to an roc curve."""
     prev=roc_curve.shift(1).reset_index(drop=True)
     next=roc_curve.shift(-1).reset_index(drop=True)
     res = VGroup()
@@ -93,13 +106,19 @@ def get_vertical_segments(roc_curve,axes):
         )
     return res
 
-    
-
-
-#def get_isoperformance_line(plane,pnt,T):
-#    return Line(get_right_endpoint(pnt,T),get_left_endpoint(pnt,T))
-
 def get_isoperformance_line_from_curve(axes,roc_curve,T):
+    """Get the best performing isoperformance line associated
+    to an roc curve.
+    Arguments:
+    axes: manim Axes object to coordinatize points.
+    roc_curve: the roc curve as a pandas DataFrame
+    T: the cost parameter.
+    Returns:
+    A VGroup consisting of
+    - The isoperformance line as a DashedLine
+    - The left endpoint of the isoperformance line as a Dot.
+    - The right endpoint of the isoperformance line as a Dot.
+    - The operating point on the curve as a Dot."""
     result = VGroup()
     pnt=get_best_pnt(roc_curve,T)
     left=get_left_endpoint(pnt,T)
@@ -115,14 +134,21 @@ def get_isoperformance_line_from_curve(axes,roc_curve,T):
     return result
 
 def get_triangles_from_curve(roc_curve): #roc_curve oriented from (1,1) to (0,0)
+    """
+    Divides the domain of an roc surface associate to an roc curve into triangles.
+    ---
+    Since roc surfaces trace out the path of a line rotating through space, their
+    natural coordinate system is triangular rather than rectangular. This utility
+    function divides roc space into a triangular domains for plotting.
+
+    Argument:
+    roc_curve: An roc curve oriented from (1,1) to (0,0) (corresponding to orientingg from t=0 to t=1).
+    """
     res=[]
-    #print(f"curve: {roc_curve}")
     for i in range(roc_curve.shape[0]):
         bad=np.array([roc_curve[i][0],roc_curve[i][1],0])
-        if(i==0): # TODO update to handle points on the boundary.
+        if(i==0):
             next=np.array([roc_curve[i+1][0],roc_curve[i+1][1]])
-            #print(f"current: {bad}\nnext: {next}")
-
             tri=[(bad,
                   np.array([0,1,0]),
                   np.array([0,bad[1]-bad[0]*((next[1]-bad[1])/(next[0]-bad[0])),0])
@@ -154,6 +180,13 @@ def get_triangles_from_curve(roc_curve): #roc_curve oriented from (1,1) to (0,0)
     return res
 
 def subdivide_tri(bad,good1,good2,eps=0.005):
+    """Given a triangular domain containing a singularity at one of the corners.
+    Create a list of three triangles covering a trapezoid that approaches the
+    singularity, but avoids it.
+    Arguments:
+    bad: The singularity point to be avoided.
+    good1, good2: The other two points on the triangle
+    eps: Parameter controlling how close to get to the singularity. Set close to 0 with a default of 0.005."""
     res=[]
     res.append((good1,(good1+good2)/2,(1-eps)*bad+eps*good1))
     res.append((good2,(good1+good2)/2,(1-eps)*bad+eps*good2))
@@ -161,27 +194,33 @@ def subdivide_tri(bad,good1,good2,eps=0.005):
     return res
 
 def uv_to_tri(u,v,tri):
-    #print(f"tri={tri}")
-    #print(np.array(u*tri[0]+(1-u)*v*tri[1]+(1-u-(1-u)*v)*tri[2]))
-    return np.array(u*tri[0]+(1-u)*v*tri[1]+(1-u-(1-u)*v)*tri[2])
+    """Convert from triangular (i.e. simplicial) coordinates to cartesian coordinates
+    for plotting.
+    Arguments:
+    u, v: triangular coordinates parameterizing a point as a weighted sum of the vertices.
+    tri: A triangle specified as a list of arrays representing the vertices in cartesian coordinates.
+    """
+    return np.array(u*tri[0]+(1-u)*v*tri[1]+(1-u)*(1-v)*tri[2])
 
 def roc_surface(pnt,pivot):
-    #print(pnt)
+    """
+    Calculates the value of the roc surface associated to an operating point at another given point.
+    Arguments:
+    pnt: the roc point on which to evaluate the surface.
+    pivot: the point in ROC space defining the surface. It is the point which the surface pivots around.
+    """
     x,y=pnt[0],pnt[1]
     h,k=pivot[0],pivot[1]
-    #t=(y-k)/(x-h+y-k)
-    #print([x,y,(y-k)/(x-h+y-k)])
     return np.array([x,y,(y-k)/(x-h+y-k)])
-
-#def get_isoperformance_line_from_curve3d(axes, roc_curve,T):
-#    return 0
 
 
 def roc_cost(roc_curve,T):
+    """Caclulate the minimum cost associated to an roc curve for a specified cost parameter."""
     costs=roc_curve[:,0]*T+(1-roc_curve[:, 1])*(1-T)
     return min(costs)
 
 def area_dist(x,t):
+    """Calculate the area of lesser classifiers associated with a cost of x with cost parameter t."""
     if(x<=min(t,1-t)):
         return 1-x**2/(2*t*(1-t))
     elif(x<=max(t,1-t)):
@@ -190,23 +229,32 @@ def area_dist(x,t):
         return (1-x)**2/(2*t*(1-t))
 
 def roc_area(roc_curve,T):
+    """Calculate the area of lesser classifiers associated to the best point of an roc curve."""
     if(T==0 or T==1):
         return 1
     return area_dist(roc_cost(roc_curve,T),T)
 
 def base_normal_cost(roc_curve,T):
+    """Calculate the baseline normalized cost of an roc curve."""
     if(T==0 or T==1):
         return 0
     return (min(T,1-T)-roc_cost(roc_curve,T))/min(T,1-T)
 
 def base_normal_area(roc_curve,T):
+    """Calculate the baseline normalized area of lesser classifiers of an roc curve."""
     if(T==0 or T==1):
         return 0
     else:
         return 1-roc_cost(roc_curve,T)**2/min(T,1-T)**2
 
 def get_partial_case(alpha,kappa,P,N):
-    print(f"alpha={alpha}\nkappa={kappa}\n(P,N)=({P},{N})")
+    """Deteremine the case for the feasible region in ROC space. Specifically
+    1. 
+    2.
+    3.
+    4.
+    5.
+    """
     if(kappa<=P):
         if(alpha<=1-N/kappa):
             return 4
@@ -222,6 +270,7 @@ def get_partial_case(alpha,kappa,P,N):
                 return 2
 
 def get_feasible_poly(alpha,kappa,P,N,plane):
+    """Get a polygon representation of the feasible region in ROC space."""
     pcase=get_partial_case(alpha,kappa,P,N)
     v_00=plane.c2p((0,0,0))
     v_01=plane.c2p((0,1,0))
@@ -247,6 +296,7 @@ def get_feasible_poly(alpha,kappa,P,N,plane):
             return Polygon(v_00,v_1a,v_1k,v_k1,v_01)
 
 def get_feasible_x_max(alpha,kappa,P,N):
+    """Determine the maximum feasible false positive rate for plotting partial roc curves and surfaces."""
     pcase=get_partial_case(alpha,kappa,P,N)
     print(pcase)
     if(pcase==4 or pcase==5):

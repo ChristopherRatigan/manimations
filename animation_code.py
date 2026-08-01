@@ -137,8 +137,6 @@ class ROCSurface(ThreeDScene):
     
     """ROCSurface swept out by line over a point"""
 
-    ##get t= next to value...
-
     def construct(self):
 
         axes = ThreeDAxes(
@@ -175,9 +173,6 @@ class ROCSurface(ThreeDScene):
         )
 
         self.add(iso_line)
-        #always_redraw(
-        #    lambda: display_t.value.set_value(t.get_value())
-        #)
         display_t.value.add_updater(lambda x: self.add_fixed_orientation_mobjects(x),1)
         display_t.value.add_updater(lambda x: x.set_value(t.get_value()),1)
         display_t.value.add_updater(lambda x: x.move_to(axes.c2p((0,0,1.1))),1)
@@ -212,19 +207,6 @@ class NormalizedCost(ThreeDScene):
         plane_text=Text("ROC Space",font_size=36).move_to(axes.c2p([0.5,0.5,0]))
 
         dot=Dot3D(axes.c2p((0,0,t.get_value())))
-
-        #label=Tex("t")
-
-        #label.add_updater(lambda v:
-        #    v.move_to(axes.c2p((-0.1,-0.1,t.get_value)))
-        #)
-
-        #so_line = always_redraw(
-        #    lambda: get_iso_performance_line(
-        #        pnt=[0.5,0.75,t.get_value()],
-        #        T=t.get_value()
-        #    )
-        #)
 
         self.set_camera_orientation(theta=-45 * DEGREES, phi=45 * DEGREES)
         self.move_camera(
@@ -274,11 +256,9 @@ class AnimatedText(Scene):
         max_cost.next_to(text,DOWN,buff=0.2)
         self.play(Write(max_cost))
 
-        #self.play(ReplacementTransform(),run_time=5)
-
 
 class t_as_a_function(ThreeDScene):
-    """Plot t as a function of c and p""" #seems to work well
+    """Plot t as a function of c and p"""
     def get_t_from_uv(self,u,v):
             return np.array([u,v,u*(1-v)/(u*(1-v)+(1-u)*v)])  
     
@@ -312,9 +292,6 @@ class t_as_a_function(ThreeDScene):
         self.begin_ambient_camera_rotation(rate=PI/2)
         self.wait(2)
         self.stop_ambient_camera_rotation()
-
-
-        #self.add_fixed_in_frame_mobjects(labels)
 
 class PlotSurface(ThreeDScene):
     """Plot ROC surface over a point"""
@@ -358,9 +335,6 @@ class PlotSurface(ThreeDScene):
         self.begin_ambient_camera_rotation(rate=0.1)
         self.wait(6)
         self.stop_ambient_camera_rotation()
-        #self.begin_ambient_camera_rotation(rate=0.1)
-        #self.wait(6)
-        #self.stop_ambient_camera_rotation()
 
 
 class ROCSupport(Scene):
@@ -372,8 +346,6 @@ class ROCSupport(Scene):
         s=ValueTracker()
 
         display_t=Variable(0,"t",num_decimal_places=2).set_color(YELLOW)
-        #display_t.to_corner(UL)
-        #self.add(display_t)
 
         plane = (
             NumberPlane(x_range=[0,1],x_length=5,y_range=[0,1],y_length=5)
@@ -386,7 +358,6 @@ class ROCSupport(Scene):
         iso_line = always_redraw(
             lambda: get_isoperformance_line_from_curve(
             plane,
-            #roc_curve=np.vstack((x_vals,y_vals)).T,
             roc_curve=np.array([(1,1,0),(0.5,0.75,0),(0,0,0)]),
             T=s.get_value()
             )
@@ -422,12 +393,6 @@ class TriSurface(ThreeDScene):
             ]
         )
 
-        #roc_curve=[
-        #    np.array([1,1,0]),
-        #    np.array([0.5,0.75,0]),
-        #    np.array([0,0,0])
-        #]
-
         x_vals = np.array([1,0.5,0])
         y_vals = np.array([1,0.75,0])
 
@@ -448,7 +413,6 @@ class TriSurface(ThreeDScene):
             result = VGroup()
             left = axes.c2p(get_left_endpoint(pnt,t,threeD=True))
             right = axes.c2p(get_right_endpoint(pnt,t,threeD=True))
-            #print(f"left={left}")
             line = Line3D(
                 start=right,
                 end=left,
@@ -458,10 +422,6 @@ class TriSurface(ThreeDScene):
             left_dot = Dot3D(color=BLUE,radius=0.1).move_to(left)
             right_dot = Dot3D(color=BLUE,radius=0.1).move_to(right)
             result.add(line,left_dot,right_dot)
-            #if(not np.array_equal(right,axes.c2p(pnt))):
-            #    result.add(Dot(color=BLUE).move_to(right))
-            #if(not np.array_equal(left,axes.c2p(pnt))):
-            #    result.add(Dot(color=BLUE).move_to(left))
             return result
     
 
@@ -472,7 +432,6 @@ class TriSurface(ThreeDScene):
         for triangle in triangles:
             divided = subdivide_tri(*triangle)
             for subtriangle in divided:
-                #print(f"subtriangle={subtriangle}")
                 result.add(Surface(
                     lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
                     u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE]
@@ -482,7 +441,6 @@ class TriSurface(ThreeDScene):
             lambda: get_isoperformance_line3d(
                 axes,
                 roc_curve=roc_curve,
-                #roc_curve=np.vstack((x_vals,y_vals)).T,
                 t=s.get_value()
             )
         )
@@ -503,15 +461,8 @@ class TriSurface(ThreeDScene):
         self.add(vsegs)
         self.add(iso_line)
         display_t.add_updater(lambda v: v.move_to(UL))
-        self.play(s.animate.set_value(1),run_time=1,rate_function=linear)#display_t.tracker.animate.set_value(1), run_time=5,rate_func=linear)
+        self.play(s.animate.set_value(1),run_time=1,rate_function=linear)
         self.stop_ambient_camera_rotation()
-
-        #self.wait()
-       # self.add(Line(
-        #    start=axes.c2p((0,0,0.5)),
-        #    end=axes.c2p((1,1,0.5)),
-        #    stroke_width=2
-        #))
 
 busi_log_roc_curve = np.array([
     #(0.0,   0.0,0),
@@ -823,38 +774,6 @@ class BinormalROC(Scene):
         self.wait()
 
         self.play(vt.animate.set_value(x_upper), run_time=15)
-        self.wait()
-
-class RandomizedClassification(Scene):
-    def construct(self):
-        axes=Axes(x_range=(0,10),x_length=10,y_range=(0,10),y_length=10)
-        axes.move_to(UP)
-        bins=np.zeros(10)
-        backgrounds = VGroup()
-        for i in range(30):
-            #number = DecimalNumber()
-            #number.move_to((c2p((i,0,0))))
-            #background=Circle(color=BLACK,fill_opacity=0.5)
-            #background.next_to(number,DOWN)
-            #rng=VGroup(number,background)
-            #number=DecimalNumber()
-            #background=Circle(color=BLACK,fill_opacity=0.5,radius=0.5)
-
-            
-            #number.move_to(axes.c2p(,2,0))
-            #background=Circle(color=BLACK,fill_opacity=0.5,radius=0.5)
-            number,background=get_random_number(VGroup(DecimalNumber(),Circle(color=BLACK,fill_opacity=0.5,radius=0.5)))
-            bin=get_dec_bin(number)
-            bins[bin]+=1
-            number.move_to(axes.c2p((bin,bins[bin],0)))
-            background.move_to(axes.c2p((bin,bins[bin],0)))
-            backgrounds.add(background)
-            self.add(number)
-
-            #self.play(ReplacementTransform(VGroup(number,background),get_random_number(VGroup(number,background))))
-            self.wait(0.2)
-        self.add(backgrounds)
-        axes.move_to(LEFT)
         self.wait()
 
 class ConfusionMatrix(Scene):
