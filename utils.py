@@ -90,14 +90,13 @@ def vert_seg(roc_curve,prev,next,idx):
 
 
 def get_vertical_segments(roc_curve,axes):
-    """Funcction to find the vertical singularities of
+    """Function to find the vertical singularities of
     the roc surface associated to an roc curve."""
     prev=roc_curve.shift(1).reset_index(drop=True)
     next=roc_curve.shift(-1).reset_index(drop=True)
     res = VGroup()
     for i in range(roc_curve.shape[0]):
         t_range=vert_seg(roc_curve,prev,next,i)
-        #print(t_range)
         res.add(Line3D(start=axes.c2p([roc_curve["fpr"][i],roc_curve["tpr"][i],t_range[0]]),
                        end=axes.c2p([roc_curve["fpr"][i],roc_curve["tpr"][i],t_range[1]]),
                        color=WHITE,
@@ -133,7 +132,7 @@ def get_isoperformance_line_from_curve(axes,roc_curve,T):
     result.add(Dot(axes.c2p(pnt),color=BLUE))
     return result
 
-def get_triangles_from_curve(roc_curve): #roc_curve oriented from (1,1) to (0,0)
+def get_triangles_from_curve(roc_curve,t_low,t_high):
     """
     Divides the domain of an roc surface associate to an roc curve into triangles.
     ---
@@ -143,39 +142,47 @@ def get_triangles_from_curve(roc_curve): #roc_curve oriented from (1,1) to (0,0)
 
     Argument:
     roc_curve: An roc curve oriented from (1,1) to (0,0) (corresponding to orientingg from t=0 to t=1).
+    t_range: an interval of possible values for the cost parameter t.
     """
     res=[]
     for i in range(roc_curve.shape[0]):
         bad=np.array([roc_curve[i][0],roc_curve[i][1],0])
         if(i==0):
             next=np.array([roc_curve[i+1][0],roc_curve[i+1][1]])
-            tri=[(bad,
-                  np.array([0,1,0]),
-                  np.array([0,bad[1]-bad[0]*((next[1]-bad[1])/(next[0]-bad[0])),0])
-                  )]
+            prev=np.array([0,1,0])
         elif(i==len(roc_curve[:,0])-1):
             prev = np.array([roc_curve[i-1][0],roc_curve[i-1][1]])
-
-            tri=[(bad, 
-                 np.array([0,1,0]),
-                 np.array([(1-prev[1])*((bad[0]-prev[0])/(bad[1]-prev[1]))+prev[0],1,0])
-                 )]
+            next=np.array([0,1,0])
         else:
             next=np.array([roc_curve[i+1][0],roc_curve[i+1][1]])
             prev = np.array([roc_curve[i-1][0],roc_curve[i-1][1]])
+        t_lower=(prev[1]-bad[1])/(prev[1]-bad[1]+prev[0]-bad[0])
+        t_upper=(next[1]-bad[1])/(next[1]-bad[1]+next[0]-bad[0])
 
-            tri=[
-                (bad,
-                  np.array([0,bad[1]-bad[0]*((prev[1]-bad[1])/(prev[0]-bad[0])),0]),
-                  np.array([0,bad[1]-bad[0]*((next[1]-bad[1])/(next[0]-bad[0])),0])
-                  ),
-                  (bad, 
-                 np.array([(1-next[1])*((bad[0]-next[0])/(bad[1]-next[1]))+next[0],1,0]),
-                 np.array([(1-prev[1])*((bad[0]-prev[0])/(bad[1]-prev[1]))+prev[0],1,0])
-                 )
-            ]
+        if(bad[0]==0):
+            tri=[(
+                bad,
+                np.array(get_right_endpoint(bad,max(t_lower,t_low))),
+                np.array(get_right_endpoint(bad,min(t_upper,t_high)))
+            )]
+        elif(bad[1]==1):
+            tri=[(
+                bad,
+                np.array(get_left_endpoint(bad,max(t_lower,t_low))),
+                np.array(get_left_endpoint(bad,min(t_upper,t_high)))
+            )]
+        else:
+            tri=[(
+                bad,
+                np.array(get_right_endpoint(bad,max(t_lower,t_low))),
+                np.array(get_right_endpoint(bad,min(t_upper,t_high)))
+            ),
+            (
+                bad,
+                np.array(get_left_endpoint(bad,max(t_lower,t_low))),
+                np.array(get_left_endpoint(bad,min(t_upper,t_high)))
+            )]
         for triangle in tri:
-            #print(f"triangle={triangle}")
             res.append(triangle)
     return res
 
@@ -248,7 +255,7 @@ def base_normal_area(roc_curve,T):
         return 1-roc_cost(roc_curve,T)**2/min(T,1-T)**2
 
 def get_partial_case(alpha,kappa,P,N):
-    """Deteremine the case for the feasible region in ROC space. Specifically
+    """Determine the case for the feasible region in ROC space. Specifically
     1. 
     2.
     3.
@@ -383,3 +390,10 @@ def get_curve(name):
     else:
         return "Error improper string."
 
+def subdivide_quadrilateral(quad, poly):
+    pass
+    
+
+def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N):
+    pass
+    

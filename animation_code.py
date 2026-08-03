@@ -427,7 +427,7 @@ class TriSurface(ThreeDScene):
 
         result=VGroup()
 
-        triangles=get_triangles_from_curve(roc_curve)
+        triangles=get_triangles_from_curve(roc_curve,0,1)
 
         for triangle in triangles:
             divided = subdivide_tri(*triangle)
