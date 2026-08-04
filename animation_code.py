@@ -1002,6 +1002,94 @@ class PartialSurface(ThreeDScene):
         self.play(s.animate.set_value(1),display_t.tracker.animate.set_value(1), run_time=15,rate_func=linear)
         self.stop_ambient_camera_rotation()
 
+class PartialSurfacePlot(ThreeDScene):
+     def construct(self):
+            alpha=0.5
+            kappa=3
+            P,N=1,10
+            s=ValueTracker(0)
+
+            news_curve=partial_curve(get_curve("NEWS"),alpha,kappa,P,N)
+
+            display_t=Variable(0,"t",num_decimal_places=2).set_color(YELLOW)
+            
+
+            axes=ThreeDAxes(x_range=[0,get_feasible_x_max(alpha,kappa,P,N),get_feasible_x_max(alpha,kappa,P,N)/3],
+                             x_length=5,
+                             y_range=[0,1,0.2],
+                             y_length=5,
+                             z_range=[0,1,0.2],
+                             z_length=5,
+                            axis_config={"include_numbers" : True,"decimal_number_config" : {"num_decimal_places":1}}
+                        )
+            
+            axes.move_to(ORIGIN)
+
+            def get_partial_performance_line3d(axes,roc_curve,alpha,kappa,P,N,t,color):
+                pnt=get_best_pnt(partial_curve(roc_curve,alpha,kappa,P,N),t)
+                result = VGroup()
+                left = axes.c2p(get_left_partial_endpoint(alpha,P,N,t,pnt,threeD=True))
+                right = axes.c2p(get_right_partial_endpoint(alpha,kappa,P,N,t,pnt,threeD=True))
+                line = Line3D(
+                    start=right,
+                    end=left,
+                    color=color
+                )
+                result.add(line)
+                return result
+            
+            feasible_poly=get_feasible_poly(alpha,kappa,P,N,axes)
+            
+
+            result=VGroup()
+            
+            triangles=get_triangles_from_partial_curve(news_curve,alpha,kappa,P,N,0,1,axes)
+            for triangle in triangles:
+                divided = subdivide_tri(*triangle)
+                for subtriangle in divided:
+                    #if(subtriangle[0][0]-subtriangle[1][0]<=0.05 and subtriangle[0][1]-subtriangle[1][1]<=0.05 and subtriangle[0][2]-subtriangle[1][2]<=0.05):
+                    #    continue
+                    #else:
+                    result.add(Surface(
+                        lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
+                        u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE]
+                    ))
+            
+            iso_line = always_redraw(
+                lambda: get_partial_performance_line3d(
+                    axes,
+                    roc_curve=news_curve,
+                    alpha=alpha,
+                    kappa=kappa,
+                    P=P,
+                    N=N,
+                    t=s.get_value(),
+                    color=BLUE
+                )
+            )
+            
+            x_label=Tex("x").move_to(axes.c2p(1.2,0,0.1))
+            y_label=Tex("y").move_to(axes.c2p([0,1.2,0.1]))
+            z_label=Tex("t").move_to(axes.c2p([0,0.2,1.1]))
+            
+            vsegs=get_vertical_segments(news_curve,axes)
+            
+            self.set_camera_orientation(theta=90 * DEGREES, phi=75 * DEGREES)
+            self.add(axes,feasible_poly.set_fill(opacity=0.5))
+            self.add_fixed_orientation_mobjects(x_label,y_label,z_label)
+            self.wait()
+            self.add(result)
+            self.wait()
+            self.begin_ambient_camera_rotation(rate=3*PI/10)
+            #self.add(vsegs)
+            self.add(iso_line)
+            display_t.add_updater(lambda v: v.move_to(UL))
+            self.play(s.animate.set_value(1),run_time=1,rate_function=linear)
+            self.stop_ambient_camera_rotation()
+
+
+            
+
 
 
         

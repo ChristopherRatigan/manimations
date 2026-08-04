@@ -390,10 +390,137 @@ def get_curve(name):
     else:
         return "Error improper string."
 
-def subdivide_quadrilateral(quad, poly):
-    pass
+def partial_subdivision(tri, poly):
+    """
+    Arguments: 
+    tri: a triangle from get_triangles_from_partial_curve
+    poly: a feasible polygon from get_feasible_poly
+    """
+    for pnt in poly:
+        if(pnt[0]<tri[1][0] and pnt[0]>tri[2][0]):
+            new_tri=[(
+                tri[0],
+                pnt,
+                tri[1]
+            ),
+            (
+                tri[0],
+                pnt,
+                tri[2]
+            )]
+            
     
 
-def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N):
-    pass
+def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,plane):
+    res=[]
+    poly=[plane.p2c(pnt) for pnt in get_feasible_poly(alpha,kappa,P,N,plane).get_vertices()]
+    
+    #roc_curve=partial_curve(roc_curve,alpha,kappa,P,N)
+    print(f"curve={roc_curve}")
+    for i in range(roc_curve.shape[0]):
+        bad=np.array([roc_curve.iloc[i,0],roc_curve.iloc[i,1],0])
+        if(i==0):
+            next=np.array([roc_curve.iloc[i+1,0],roc_curve.iloc[i+1,1]])
+            prev=np.array([0,bad[1],0])
+        elif(i==roc_curve.shape[0]-1):
+            prev = np.array([roc_curve.iloc[i-1,0],roc_curve.iloc[i-1,1]])
+            next=np.array([0,min(1,kappa/P),0])
+        else:
+            next=np.array([roc_curve.iloc[i+1,0],roc_curve.iloc[i+1,1]])
+            prev = np.array([roc_curve.iloc[i-1,0],roc_curve.iloc[i-1,1]])
+        if(prev[1]-bad[1]+prev[0]-bad[0]<=0.0001):
+            continue
+        if(next[1]-bad[1]+prev[0]-bad[0]<=0.0001):
+            continue
+        t_lower=(prev[1]-bad[1])/(prev[1]-bad[1]+prev[0]-bad[0])
+        t_upper=(next[1]-bad[1])/(next[1]-bad[1]+next[0]-bad[0])    
+        if(bad[0]==0):
+            tri=[(
+                bad,
+                np.array(get_right_partial_endpoint(alpha, kappa, P,N,max(t_lower,t_low),bad)),
+                np.array(get_right_partial_endpoint(alpha,kappa,P,N,min(t_upper,t_high),bad))
+                )]
+            refinement=[pnt for pnt in poly if pnt[0]<=tri[0][1][0] and pnt[0]>=tri[0][2][0]]
+            refinement.sort(reverse=True, key=lambda x: x[0])
+            if(refinement!=[]):
+                new_tri=[]
+                for i in range(len(refinement)):
+                    if(i==0):
+                        new_tri.append(
+                            (
+                            bad,
+                            tri[0][1],
+                            refinement[i]
+                            )
+                        )
+                    if(i==len(refinement)-1):
+                        new_tri.append(
+                            [
+                            bad,
+                            refinement[i],
+                            tri[0][2]
+                            ]
+                        )
+                    else:
+                        new_tri.append(
+                            (
+                                bad,
+                                refinement[i],
+                                refinement[i+1]
+                            )
+                        )
+                tri=new_tri
+                
+        elif(bad[1]==1):
+            tri=[(
+                bad,
+                np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
+                np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
+            )]
+        else:
+            tri=[(
+                bad,
+                np.array(get_right_partial_endpoint(alpha,kappa,P,N,max(t_lower,t_low),bad)),
+                np.array(get_right_partial_endpoint(alpha,kappa,P,N,min(t_upper,t_high),bad))
+            ),
+            ]
+            refinement=[pnt for pnt in poly if pnt[0]<=tri[0][1][0] and pnt[0]>=tri[0][2][0]]
+            refinement.sort(reverse=True, key=lambda x: x[0])
+            if(refinement!=[]):
+                new_tri=[]
+                for i in range(len(refinement)):
+                    if(i==0):
+                        new_tri.append(
+                            (
+                            bad,
+                            tri[0][1],
+                            refinement[i]
+                            )
+                        )
+                    if(i==len(refinement)-1):
+                        new_tri.append(
+                            [
+                            bad,
+                            refinement[i],
+                            tri[0][2]
+                            ]
+                        )
+                    else:
+                        new_tri.append(
+                            (
+                                bad,
+                                refinement[i],
+                                refinement[i+1]
+                            )
+                        )
+                tri=new_tri
+                tri.append((
+                                bad,
+                                np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
+                                np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
+                            )
+                        )
+        for triangle in tri:
+            res.append(triangle)
+    return res
     
