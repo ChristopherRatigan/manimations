@@ -1010,6 +1010,7 @@ class PartialSurfacePlot(ThreeDScene):
             s=ValueTracker(0)
 
             news_curve=partial_curve(get_curve("NEWS"),alpha,kappa,P,N)
+            print(f"news={news_curve}")
 
             display_t=Variable(0,"t",num_decimal_places=2).set_color(YELLOW)
             
@@ -1044,15 +1045,14 @@ class PartialSurfacePlot(ThreeDScene):
             result=VGroup()
             
             triangles=get_triangles_from_partial_curve(news_curve,alpha,kappa,P,N,0,1,axes)
+            #print(len(triangles))
             for triangle in triangles:
                 divided = subdivide_tri(*triangle)
                 for subtriangle in divided:
-                    #if(subtriangle[0][0]-subtriangle[1][0]<=0.05 and subtriangle[0][1]-subtriangle[1][1]<=0.05 and subtriangle[0][2]-subtriangle[1][2]<=0.05):
-                    #    continue
-                    #else:
+                    #print(f"domain={subtriangle}\n")
                     result.add(Surface(
                         lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
-                        u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE]
+                        u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE],resolution=64
                     ))
             
             iso_line = always_redraw(

@@ -1,6 +1,7 @@
 from manim import *
 import numpy as np
 from scipy.stats import norm
+from scipy.spatial import ConvexHull
 import pandas as pd
 
 def binormal(t,m_N,s_N,m_P,s_P):
@@ -85,6 +86,7 @@ def vert_seg(roc_curve,prev,next,idx):
         t_range[0]=(y0-k)/(y0-k+x0-h)
     if(not np.isnan(x1)):
         t_range[1]=(y1-k)/(y1-k+x1-h)
+    print(f"prev=({x0},{y0})\nnext=({x1},{y1}\ncurrent=({h},{k})\nt_range={t_range}\n")
     return t_range
     
 
@@ -378,7 +380,10 @@ def get_right_partial_endpoint(alpha,kappa,P,N,t,pnt, threeD=False):
 
 def partial_curve(roc_curve,alpha,kappa,P,N):
     partial_curve=roc_curve[(roc_curve["tpr"]>=alpha*N*roc_curve["fpr"]/((1-alpha)*P)) & (roc_curve["tpr"]<=(kappa-N*roc_curve["fpr"])/P)]
-    return partial_curve
+
+    hull=ConvexHull(partial_curve.to_numpy())
+    inds=hull.vertices
+    return partial_curve.iloc[inds,:].sort_values(by="fpr",ascending=False).reset_index()
 
 def get_curve(name):
     if(name=="NEWS"):
@@ -414,10 +419,11 @@ def partial_subdivision(tri, poly):
 def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,plane):
     res=[]
     poly=[plane.p2c(pnt) for pnt in get_feasible_poly(alpha,kappa,P,N,plane).get_vertices()]
-    
+    #print(poly)
     #roc_curve=partial_curve(roc_curve,alpha,kappa,P,N)
     print(f"curve={roc_curve}")
     for i in range(roc_curve.shape[0]):
+        print(i)
         bad=np.array([roc_curve.iloc[i,0],roc_curve.iloc[i,1],0])
         if(i==0):
             next=np.array([roc_curve.iloc[i+1,0],roc_curve.iloc[i+1,1]])
@@ -428,13 +434,16 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
         else:
             next=np.array([roc_curve.iloc[i+1,0],roc_curve.iloc[i+1,1]])
             prev = np.array([roc_curve.iloc[i-1,0],roc_curve.iloc[i-1,1]])
-        if(prev[1]-bad[1]+prev[0]-bad[0]<=0.0001):
+        if(prev[1]-bad[1]+prev[0]-bad[0]<=0.000000001):
+            print("hi")
             continue
         if(next[1]-bad[1]+prev[0]-bad[0]<=0.0001):
+            print("hey")
             continue
         t_lower=(prev[1]-bad[1])/(prev[1]-bad[1]+prev[0]-bad[0])
         t_upper=(next[1]-bad[1])/(next[1]-bad[1]+next[0]-bad[0])    
-        if(bad[0]==0):
+        if(bad[0]<=0.00001):
+            print("case 1")
             tri=[(
                 bad,
                 np.array(get_right_partial_endpoint(alpha, kappa, P,N,max(t_lower,t_low),bad)),
@@ -469,15 +478,16 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
                                 refinement[i+1]
                             )
                         )
-                tri=new_tri
-                
+                tri=new_tri        
         elif(bad[1]==1):
+            print("case 2")
             tri=[(
                 bad,
                 np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
                 np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
             )]
         else:
+            print("case 3")
             tri=[(
                 bad,
                 np.array(get_right_partial_endpoint(alpha,kappa,P,N,max(t_lower,t_low),bad)),
@@ -520,7 +530,9 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
                                 np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
                             )
                         )
+        print(f"triangles={tri}")
         for triangle in tri:
+            print(triangle)
             res.append(triangle)
     return res
     
