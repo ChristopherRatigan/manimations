@@ -1010,7 +1010,6 @@ class PartialSurfacePlot(ThreeDScene):
             s=ValueTracker(0)
 
             news_curve=partial_curve(get_curve("NEWS"),alpha,kappa,P,N)
-            print(f"news={news_curve}")
 
             display_t=Variable(0,"t",num_decimal_places=2).set_color(YELLOW)
             
@@ -1043,13 +1042,15 @@ class PartialSurfacePlot(ThreeDScene):
             
 
             result=VGroup()
-            
             triangles=get_triangles_from_partial_curve(news_curve,alpha,kappa,P,N,0,1,axes)
-            #print(len(triangles))
+            j=0
             for triangle in triangles:
                 divided = subdivide_tri(*triangle)
                 for subtriangle in divided:
-                    #print(f"domain={subtriangle}\n")
+                    i=0
+                    for vertex in subtriangle:
+                        i+=1
+                    j+=1
                     result.add(Surface(
                         lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
                         u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE],resolution=64
@@ -1081,7 +1082,7 @@ class PartialSurfacePlot(ThreeDScene):
             self.add(result)
             self.wait()
             self.begin_ambient_camera_rotation(rate=3*PI/10)
-            #self.add(vsegs)
+            self.add(vsegs)
             self.add(iso_line)
             display_t.add_updater(lambda v: v.move_to(UL))
             self.play(s.animate.set_value(1),run_time=1,rate_function=linear)

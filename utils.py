@@ -86,7 +86,6 @@ def vert_seg(roc_curve,prev,next,idx):
         t_range[0]=(y0-k)/(y0-k+x0-h)
     if(not np.isnan(x1)):
         t_range[1]=(y1-k)/(y1-k+x1-h)
-    print(f"prev=({x0},{y0})\nnext=({x1},{y1}\ncurrent=({h},{k})\nt_range={t_range}\n")
     return t_range
     
 
@@ -307,7 +306,6 @@ def get_feasible_poly(alpha,kappa,P,N,plane):
 def get_feasible_x_max(alpha,kappa,P,N):
     """Determine the maximum feasible false positive rate for plotting partial roc curves and surfaces."""
     pcase=get_partial_case(alpha,kappa,P,N)
-    print(pcase)
     if(pcase==4 or pcase==5):
         return 1
     if(pcase==2 or pcase==3):
@@ -335,10 +333,10 @@ def get_right_partial_endpoint(alpha,kappa,P,N,t,pnt, threeD=False):
             else:
                 return [(kappa-N*h)/P,1,0]
         x_at=(1-alpha)*P*(((1-t)*pnt[1]-t*pnt[0])/(alpha*N*(1-t)-(1-alpha)*P*t))
-        x_kt=(P*(pnt[0]+pnt[1])-kappa)/(P-N)-((P*N*pnt[0]+P*P*pnt[1]-kappa)/(P-N))*(1/((P-N)*t+N))
+        x_kt=((kappa-P*pnt[1])*(1-t)+P*t*pnt[0])/(P*t+N*(1-t))
         x_t1=pnt[0]+pnt[1]-1+(1-pnt[1])/t
         if(x_at<=pnt[0]):
-            if(x_kt<=x_t1 and x_kt>=0):
+            if(x_kt<=x_t1 and x_kt>=0 and (kappa-N*x_kt)/P<=1):
                 return [x_kt,(kappa-N*x_kt)/P,0]
             else:
                 return [x_t1,1,0]
@@ -383,7 +381,7 @@ def partial_curve(roc_curve,alpha,kappa,P,N):
 
     hull=ConvexHull(partial_curve.to_numpy())
     inds=hull.vertices
-    return partial_curve.iloc[inds,:].sort_values(by="fpr",ascending=False).reset_index()
+    return partial_curve.iloc[inds,:].sort_values(by="fpr",ascending=False).reset_index(drop=True)
 
 def get_curve(name):
     if(name=="NEWS"):
@@ -419,11 +417,7 @@ def partial_subdivision(tri, poly):
 def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,plane):
     res=[]
     poly=[plane.p2c(pnt) for pnt in get_feasible_poly(alpha,kappa,P,N,plane).get_vertices()]
-    #print(poly)
-    #roc_curve=partial_curve(roc_curve,alpha,kappa,P,N)
-    print(f"curve={roc_curve}")
     for i in range(roc_curve.shape[0]):
-        print(i)
         bad=np.array([roc_curve.iloc[i,0],roc_curve.iloc[i,1],0])
         if(i==0):
             next=np.array([roc_curve.iloc[i+1,0],roc_curve.iloc[i+1,1]])
@@ -434,16 +428,9 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
         else:
             next=np.array([roc_curve.iloc[i+1,0],roc_curve.iloc[i+1,1]])
             prev = np.array([roc_curve.iloc[i-1,0],roc_curve.iloc[i-1,1]])
-        if(prev[1]-bad[1]+prev[0]-bad[0]<=0.000000001):
-            print("hi")
-            continue
-        if(next[1]-bad[1]+prev[0]-bad[0]<=0.0001):
-            print("hey")
-            continue
         t_lower=(prev[1]-bad[1])/(prev[1]-bad[1]+prev[0]-bad[0])
         t_upper=(next[1]-bad[1])/(next[1]-bad[1]+next[0]-bad[0])    
         if(bad[0]<=0.00001):
-            print("case 1")
             tri=[(
                 bad,
                 np.array(get_right_partial_endpoint(alpha, kappa, P,N,max(t_lower,t_low),bad)),
@@ -478,16 +465,14 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
                                 refinement[i+1]
                             )
                         )
-                tri=new_tri        
+                tri=new_tri    
         elif(bad[1]==1):
-            print("case 2")
             tri=[(
                 bad,
                 np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
                 np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
             )]
         else:
-            print("case 3")
             tri=[(
                 bad,
                 np.array(get_right_partial_endpoint(alpha,kappa,P,N,max(t_lower,t_low),bad)),
@@ -530,9 +515,7 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
                                 np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
                             )
                         )
-        print(f"triangles={tri}")
         for triangle in tri:
-            print(triangle)
             res.append(triangle)
     return res
     
