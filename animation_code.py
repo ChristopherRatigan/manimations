@@ -1050,15 +1050,9 @@ class PartialSurfacePlot(ThreeDScene):
 
             result=VGroup()
             triangles=get_triangles_from_partial_curve(news_curve,alpha,kappa,P,N,0,1,axes)
-            j=0
             for triangle in triangles:
-                print(f"tri={triangle}","\n")
                 divided = subdivide_tri(*triangle)
                 for subtriangle in divided:
-                    i=0
-                    for vertex in subtriangle:
-                        i+=1
-                    j+=1
                     result.add(Surface(
                         lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
                         u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE],resolution=32

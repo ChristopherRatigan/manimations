@@ -446,7 +446,6 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
         t_lower=(prev[1]-bad[1])/(prev[1]-bad[1]+prev[0]-bad[0])
         t_upper=(next[1]-bad[1])/(next[1]-bad[1]+next[0]-bad[0])    
         if(bad[0]<=0.00001):
-            print(f"case 1: bad={bad}")
             tri=[(
                 bad,
                 np.array(get_right_partial_endpoint(alpha, kappa, P,N,max(t_lower,t_low),bad)),
@@ -483,14 +482,12 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
                         )
                 tri=new_tri    
         elif(bad[1]==1):
-            print(f"case 2: bad={bad}")
             tri=[(
                 bad,
                 np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
                 np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
             )]
         else:
-            print(f"case 3: bad={bad}")
             tri=[(
                 bad,
                 np.array(get_right_partial_endpoint(alpha,kappa,P,N,max(t_lower,t_low),bad)),
@@ -499,7 +496,6 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
             ]
             refinement=[pnt for pnt in poly if pnt[0]<=tri[0][1][0] and pnt[0]>=tri[0][2][0]]
             refinement.sort(reverse=True, key=lambda x: x[0])
-            print(f"refine={refinement}")
             if(refinement!=[]):
                 new_tri=[]
                 for i in range(len(refinement)):
@@ -528,7 +524,6 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
                             )
                         )
                 tri=new_tri
-            print("what happened?")
             tri.append((
                             bad,
                             np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
