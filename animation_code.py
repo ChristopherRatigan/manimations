@@ -1003,6 +1003,13 @@ class PartialSurface(ThreeDScene):
         self.stop_ambient_camera_rotation()
 
 class PartialSurfacePlot(ThreeDScene):
+     """Plots the partial ROC surface over a feasible region.
+     The full scene plots the feasible region, surface, 3D isoperformance line and
+     vertical singularities. Then, it rotates the camera as the isoperformance line
+     rises from t=0 to t=1. 
+     
+     todo: make t-range customizable.
+     """
      def construct(self):
             alpha=0.5
             kappa=3
@@ -1045,6 +1052,7 @@ class PartialSurfacePlot(ThreeDScene):
             triangles=get_triangles_from_partial_curve(news_curve,alpha,kappa,P,N,0,1,axes)
             j=0
             for triangle in triangles:
+                print(f"tri={triangle}","\n")
                 divided = subdivide_tri(*triangle)
                 for subtriangle in divided:
                     i=0
@@ -1053,7 +1061,7 @@ class PartialSurfacePlot(ThreeDScene):
                     j+=1
                     result.add(Surface(
                         lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
-                        u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE],resolution=64
+                        u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE],resolution=32
                     ))
             
             iso_line = always_redraw(
@@ -1065,11 +1073,11 @@ class PartialSurfacePlot(ThreeDScene):
                     P=P,
                     N=N,
                     t=s.get_value(),
-                    color=BLUE
+                    color=YELLOW
                 )
             )
             
-            x_label=Tex("x").move_to(axes.c2p(1.2,0,0.1))
+            x_label=Tex("x").move_to(axes.c2p(1.2*get_feasible_x_max(alpha,kappa,P,N),0,0.1))
             y_label=Tex("y").move_to(axes.c2p([0,1.2,0.1]))
             z_label=Tex("t").move_to(axes.c2p([0,0.2,1.1]))
             
@@ -1081,11 +1089,11 @@ class PartialSurfacePlot(ThreeDScene):
             self.wait()
             self.add(result)
             self.wait()
-            self.begin_ambient_camera_rotation(rate=3*PI/10)
+            self.begin_ambient_camera_rotation(rate=2*PI/3)
             self.add(vsegs)
             self.add(iso_line)
             display_t.add_updater(lambda v: v.move_to(UL))
-            self.play(s.animate.set_value(1),run_time=1,rate_function=linear)
+            self.play(s.animate.set_value(1),run_time=3,rate_function=linear)
             self.stop_ambient_camera_rotation()
 
 

@@ -150,7 +150,7 @@ def get_triangles_from_curve(roc_curve,t_low,t_high):
         bad=np.array([roc_curve[i][0],roc_curve[i][1],0])
         if(i==0):
             next=np.array([roc_curve[i+1][0],roc_curve[i+1][1]])
-            prev=np.array([0,1,0])
+            prev=np.array([0,bad[1],0])
         elif(i==len(roc_curve[:,0])-1):
             prev = np.array([roc_curve[i-1][0],roc_curve[i-1][1]])
             next=np.array([0,1,0])
@@ -187,7 +187,7 @@ def get_triangles_from_curve(roc_curve,t_low,t_high):
             res.append(triangle)
     return res
 
-def subdivide_tri(bad,good1,good2,eps=0.005):
+def subdivide_tri(bad,good1,good2,eps=0.05):
     """Given a triangular domain containing a singularity at one of the corners.
     Create a list of three triangles covering a trapezoid that approaches the
     singularity, but avoids it.
@@ -326,12 +326,15 @@ def get_left_partial_endpoint(alpha,P,N,t,pnt,threeD=False):
 
 def get_right_partial_endpoint(alpha,kappa,P,N,t,pnt, threeD=False):
     if(threeD==False):
-        if(t==0):
+        if(t==1):
             h=pnt[0]
             if(h<=(kappa-P)/N):
                 return [h,1,0]
             else:
                 return [(kappa-N*h)/P,1,0]
+        elif(t==0):
+            k=pnt[1]
+            return [min(1,k*(1-alpha)*P/(alpha*N),(kappa-k*P)/N),k,0]
         x_at=(1-alpha)*P*(((1-t)*pnt[1]-t*pnt[0])/(alpha*N*(1-t)-(1-alpha)*P*t))
         x_kt=((kappa-P*pnt[1])*(1-t)+P*t*pnt[0])/(P*t+N*(1-t))
         x_t1=pnt[0]+pnt[1]-1+(1-pnt[1])/t
@@ -415,6 +418,18 @@ def partial_subdivision(tri, poly):
     
 
 def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,plane):
+    """
+    Divides the feasible region of ROC space into triangles for plotting.
+    ---
+    Arguments:
+    roc_curve: a partial roc curve.
+    alpha,kappa,P,N: parameters defining partial ROC space
+    t_low,t_high: the upper and lower possible values of the cost parameter t.
+    plane: the coordinates for plotting (should be a ThreeD axes)
+
+    todo: update to process an entire ROC curve into a partial curve here.
+    todo: update refinement below, abstracting to its own functions seems appropriate.
+    """
     res=[]
     poly=[plane.p2c(pnt) for pnt in get_feasible_poly(alpha,kappa,P,N,plane).get_vertices()]
     for i in range(roc_curve.shape[0]):
@@ -431,6 +446,7 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
         t_lower=(prev[1]-bad[1])/(prev[1]-bad[1]+prev[0]-bad[0])
         t_upper=(next[1]-bad[1])/(next[1]-bad[1]+next[0]-bad[0])    
         if(bad[0]<=0.00001):
+            print(f"case 1: bad={bad}")
             tri=[(
                 bad,
                 np.array(get_right_partial_endpoint(alpha, kappa, P,N,max(t_lower,t_low),bad)),
@@ -467,12 +483,14 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
                         )
                 tri=new_tri    
         elif(bad[1]==1):
+            print(f"case 2: bad={bad}")
             tri=[(
                 bad,
                 np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
                 np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
             )]
         else:
+            print(f"case 3: bad={bad}")
             tri=[(
                 bad,
                 np.array(get_right_partial_endpoint(alpha,kappa,P,N,max(t_lower,t_low),bad)),
@@ -481,6 +499,7 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
             ]
             refinement=[pnt for pnt in poly if pnt[0]<=tri[0][1][0] and pnt[0]>=tri[0][2][0]]
             refinement.sort(reverse=True, key=lambda x: x[0])
+            print(f"refine={refinement}")
             if(refinement!=[]):
                 new_tri=[]
                 for i in range(len(refinement)):
@@ -509,12 +528,13 @@ def get_triangles_from_partial_curve(roc_curve, alpha,kappa,P,N,t_low,t_high,pla
                             )
                         )
                 tri=new_tri
-                tri.append((
-                                bad,
-                                np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
-                                np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
-                            )
+            print("what happened?")
+            tri.append((
+                            bad,
+                            np.array(get_left_partial_endpoint(alpha,P,N,max(t_lower,t_low),bad)),
+                            np.array(get_left_partial_endpoint(alpha,P,N,min(t_upper,t_high),bad))
                         )
+                    )
         for triangle in tri:
             res.append(triangle)
     return res
