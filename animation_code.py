@@ -742,11 +742,11 @@ class BinormalROC(Scene):
                       axis_config = {"include_numbers":True}
                       )
         
-        normals=VGroup(neg_ax,pos_ax).arrange(UP,buff=1).scale_to_fit_height(6)
+        normals=VGroup(neg_ax,pos_ax).arrange(UP,buff=1).scale_to_fit_height(6) #stack normal axes
 
         roc_ax = Axes(x_range=[0,1],x_length=3,y_range=[0,1],y_length=3, tips=False)
 
-        VGroup(normals,roc_ax).arrange(buff=1)
+        VGroup(normals,roc_ax).arrange(buff=1) #place ROC spac to the right
 
         neg_partial_plot = always_redraw(lambda: neg_ax.plot(lambda x: norm.pdf(x,m_N,s_N),
                                                              x_range=[x_lower,vt.get_value()],
@@ -775,6 +775,77 @@ class BinormalROC(Scene):
 
         self.play(vt.animate.set_value(x_upper), run_time=15)
         self.wait()
+
+class ParameterizingCostParameter(Scene):
+    def get_t_from_uv(self,u,v):
+        """Calculate the cost parameter t from coordinates of fractions:
+        Arguments:
+        - u: the positive class fraction |P|/(|P|+|N|)
+        - v: the false positive cost fraction C_{FP}/(C_{FP}+C_{FN})
+        """
+        return u*(1-v)/(u*(1-v)+(1-u)*v)
+    
+    def pnt_path(self,t):
+        return (t,(np.sin(10*np.pi*t)+1)/2)
+    
+    def construct(self):
+        cp_plane=Axes(
+            x_range=[0,1,0.2], x_length=3,
+            y_range=[0,1,0.2], y_length=3,
+            tips=True,
+            axis_config={"include_numbers":True}
+            )
+        roc_plane=Axes(
+            x_range=[0,1,0.2], x_length=3,
+            y_range=[0,1,0.2], y_length=3,
+            tips=True,
+            axis_config={"include_numbers":True}
+            )
+
+        VGroup(cp_plane,roc_plane).arrange(buff=1)
+
+        roc_pnt=Dot(roc_plane.c2p(0.5,0.75))
+
+        vt=ValueTracker(0)
+
+        cp_pnt=always_redraw(
+            lambda: Dot(cp_plane.c2p(self.pnt_path(vt.get_value())))
+        )
+
+        iso_line=always_redraw(
+            lambda: DashedLine(
+                            start=roc_plane.c2p(
+                                get_left_endpoint(
+                                    (0.5,0.75),
+                                    self.get_t_from_uv(u=cp_plane.p2c(cp_pnt.get_center())[0], v=cp_plane.p2c(cp_pnt.get_center())[1])
+                                    )
+                                    ),
+                            end=roc_plane.c2p(
+                                get_right_endpoint(
+                                    (0.5,0.75),
+                                    self.get_t_from_uv(u=cp_plane.p2c(cp_pnt.get_center())[0],v=cp_plane.p2c(cp_pnt.get_center())[1])))
+                        )
+        )
+
+        roc_x_label=Tex("x").move_to(roc_plane.c2p(1.1,0,0))
+        roc_y_label=Tex("y").move_to(roc_plane.c2p([0,1.1,0]))
+        cp_x_label=Tex("c").move_to(cp_plane.c2p([1.1,0,0]))
+        cp_y_label=Tex("p").move_to(cp_plane.c2p([0,1.1,0]))
+                    
+
+        result=VGroup(iso_line,cp_pnt,roc_pnt,cp_plane,roc_plane,roc_x_label,roc_y_label,cp_x_label,cp_y_label)
+
+        self.add(result)
+        self.play(vt.animate.set_value(1), run_time=15)
+
+        
+
+
+        
+
+
+
+        
 
 class ConfusionMatrix(Scene):
     def construct(self):
@@ -1016,7 +1087,7 @@ class PartialSurfacePlot(ThreeDScene):
             P,N=1,10
             s=ValueTracker(0)
 
-            news_curve=partial_curve(get_curve("NEWS"),alpha,kappa,P,N)
+            news_curve=partial_curve(get_curve("RI"),alpha,kappa,P,N)
 
             display_t=Variable(0,"t",num_decimal_places=2).set_color(YELLOW)
             
@@ -1092,8 +1163,80 @@ class PartialSurfacePlot(ThreeDScene):
 
 
             
+class PlotEdelsonPartialSurfaces(ThreeDScene):
+    def construct(self):
+        alpha=0.5
+        kappa=3
+        P,N=1,10
+        s=ValueTracker(0)
+
+        news_curve=partial_curve(get_curve("NEWS"),alpha,kappa,P,N)
+        news2_curve=partial_curve(get_curve("NEWS2"),alpha,kappa,P,N)
+        ri_curve=partial_curve(get_curve("RI"),alpha,kappa,P,N)
 
 
+        display_t=Variable(0,"t",num_decimal_places=2).set_color(YELLOW)
+            
+
+        axes=ThreeDAxes(x_range=[0,get_feasible_x_max(alpha,kappa,P,N),get_feasible_x_max(alpha,kappa,P,N)/3],
+                        x_length=5,
+                        y_range=[0,1,0.2],
+                        y_length=5,
+                        z_range=[0,1,0.2],
+                        z_length=5,
+                        axis_config={"include_numbers" : True,"decimal_number_config" : {"num_decimal_places":1}}
+                    )
+            
+        axes.move_to(ORIGIN)
+            
+        feasible_poly=get_feasible_poly(alpha,kappa,P,N,axes)
+            
+
+        result=VGroup()
+        news_triangles=get_triangles_from_partial_curve(news_curve,alpha,kappa,P,N,0,1,axes)
+        for triangle in news_triangles:
+            divided = subdivide_tri(*triangle)
+            for subtriangle in divided:
+                result.add(Surface(
+                    lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
+                    u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE_C],resolution=16
+                ))
+        news2_triangles=get_triangles_from_partial_curve(news2_curve,alpha,kappa,P,N,0,1,axes)
+        for triangle in news2_triangles:
+            divided = subdivide_tri(*triangle)
+            for subtriangle in divided:
+                result.add(Surface(
+                    lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
+                    u_range=(0,1),v_range=(0,1),checkerboard_colors=[PURPLE_C],resolution=16
+            ))
+        ri_triangles=get_triangles_from_partial_curve(ri_curve,alpha,kappa,P,N,0,1,axes)
+        for triangle in ri_triangles:
+            divided = subdivide_tri(*triangle)
+            for subtriangle in divided:
+                result.add(Surface(
+                    lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
+                    u_range=(0,1),v_range=(0,1),checkerboard_colors=[RED_C],resolution=16
+                ))
+                
+                
+        
+            
+        x_label=Tex("x").move_to(axes.c2p(1.2*get_feasible_x_max(alpha,kappa,P,N),0,0.1))
+        y_label=Tex("y").move_to(axes.c2p([0,1.2,0.1]))
+        z_label=Tex("t").move_to(axes.c2p([0,0.2,1.1]))
+        #vsegs=get_vertical_segments(news_curve,axes)
+            
+        self.set_camera_orientation(theta=90 * DEGREES, phi=75 * DEGREES)
+        self.add(axes,feasible_poly.set_fill(opacity=0.5))
+        self.add_fixed_orientation_mobjects(x_label,y_label,z_label)
+        self.wait()
+        self.add(result)
+        self.wait()
+        self.begin_ambient_camera_rotation(rate=2*PI/3)
+        #self.add(vsegs)
+        display_t.add_updater(lambda v: v.move_to(UL))
+        self.play(s.animate.set_value(1),run_time=3,rate_function=linear)
+        self.stop_ambient_camera_rotation()
 
         
 
