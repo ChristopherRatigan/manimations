@@ -785,8 +785,11 @@ class ParameterizingCostParameter(Scene):
         """
         return u*(1-v)/(u*(1-v)+(1-u)*v)
     
-    def pnt_path(self,t):
+    def sin_pnt_path(self,t):
         return (t,(np.sin(10*np.pi*t)+1)/2)
+
+    def circ_pnt_path(self,t):
+        return (np.cos(2*np.pi*t)/8+0.5,np.sin(2*np.pi*t)/8+0.5)
     
     def construct(self):
         cp_plane=Axes(
@@ -801,15 +804,22 @@ class ParameterizingCostParameter(Scene):
             tips=True,
             axis_config={"include_numbers":True}
             )
+        area_axes=Axes(
+            x_range=[0,1,0.2], x_length=3,
+            y_range=[0,1,0.2],y_length=3,
+            tips=True,
+            axis_config={"include_numbers": True}
+        )
 
-        VGroup(cp_plane,roc_plane).arrange(buff=1)
+        VGroup(cp_plane,roc_plane,area_axes).arrange(buff=1)
 
         roc_pnt=Dot(roc_plane.c2p(0.5,0.75))
+
 
         vt=ValueTracker(0)
 
         cp_pnt=always_redraw(
-            lambda: Dot(cp_plane.c2p(self.pnt_path(vt.get_value())))
+            lambda: Dot(cp_plane.c2p(self.circ_pnt_path(vt.get_value())))
         )
 
         iso_line=always_redraw(
@@ -827,20 +837,37 @@ class ParameterizingCostParameter(Scene):
                         )
         )
 
+        lesser_area = always_redraw(
+            Dot(
+                        area_axes.c2p([
+                        area_dist(
+                        cost(
+                            pnt=(0.5,0.75),
+                            T=self.get_t_from_uv(
+                                u=cp_plane.p2c(cp_pnt.get_center())[0], 
+                                v=cp_plane.p2c(cp_pnt.get_center())[1])
+                            ),
+                        t=self.get_t_from_uv(
+                            u=cp_plane.p2c(cp_pnt.get_center())[0], 
+                            v=cp_plane.p2c(cp_pnt.get_center())[1])),
+                        vt.get_value(),
+                        0
+                        ]
+                    )
+                    color=RED
+            )
+        )
+
         roc_x_label=Tex("x").move_to(roc_plane.c2p(1.1,0,0))
         roc_y_label=Tex("y").move_to(roc_plane.c2p([0,1.1,0]))
         cp_x_label=Tex("c").move_to(cp_plane.c2p([1.1,0,0]))
         cp_y_label=Tex("p").move_to(cp_plane.c2p([0,1.1,0]))
                     
 
-        result=VGroup(iso_line,cp_pnt,roc_pnt,cp_plane,roc_plane,roc_x_label,roc_y_label,cp_x_label,cp_y_label)
+        result=VGroup(iso_line,cp_pnt,roc_pnt,cp_plane,roc_plane,area_axes,roc_x_label,roc_y_label,cp_x_label,cp_y_label,lesser_area)
 
         self.add(result)
         self.play(vt.animate.set_value(1), run_time=15)
-
-        
-
-
         
 
 
