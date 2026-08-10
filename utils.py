@@ -106,7 +106,7 @@ def get_vertical_segments(roc_curve,axes):
         )
     return res
 
-def get_isoperformance_line_from_curve(axes,roc_curve,T):
+def get_isoperformance_line_from_curve(axes,roc_curve,T,threeD=False):
     """Get the best performing isoperformance line associated
     to an roc curve.
     Arguments:
@@ -120,9 +120,9 @@ def get_isoperformance_line_from_curve(axes,roc_curve,T):
     - The right endpoint of the isoperformance line as a Dot.
     - The operating point on the curve as a Dot."""
     result = VGroup()
-    pnt=get_best_pnt(roc_curve,T)
-    left=get_left_endpoint(pnt,T)
-    right=get_right_endpoint(pnt,T)
+    pnt=get_best_pnt(roc_curve,T,threeD=threeD)
+    left=get_left_endpoint(pnt,T,threeD=threeD)
+    right=get_right_endpoint(pnt,T,threeD=threeD)
     line = DashedLine(
         start=axes.c2p(left),
         end=axes.c2p(right)
@@ -223,7 +223,7 @@ def roc_surface(pnt,pivot):
 
 
 def roc_cost(roc_curve,T):
-    """Caclulate the minimum cost associated to an roc curve for a specified cost parameter."""
+    """Calculate the minimum cost associated to an roc curve for a specified cost parameter."""
     costs=roc_curve[:,0]*T+(1-roc_curve[:, 1])*(1-T)
     return min(costs)
 
@@ -257,11 +257,11 @@ def base_normal_area(roc_curve,T):
 
 def get_partial_case(alpha,kappa,P,N):
     """Determine the case for the feasible region in ROC space. Specifically
-    1. 
-    2.
-    3.
-    4.
-    5.
+    1. A triangle between the precision line, y=1 and y-axis.
+    2. A quadrilateral between the precision line, capacity line, y=1 and y-axis.
+    3. A trinagle between the precision line, capacity line and y-axis (capacity is less than positive class).
+    4. A quadrilateral between the precision line, x=1, capacity line and y-axis.
+    5. A pentagon between the precision line, x=1, capacity line, y=1 and y-axis.
     """
     if(kappa<=P):
         if(alpha<=1-N/kappa):
@@ -325,6 +325,15 @@ def get_left_partial_endpoint(alpha,P,N,t,pnt,threeD=False):
         return (0,h+k-h/(1-t),t)
 
 def get_right_partial_endpoint(alpha,kappa,P,N,t,pnt, threeD=False):
+    """Returns the right endpoint of the isoperformance segment in the feasible region.
+    Arguments:
+    alpha: precision,
+    kappa: capacity
+    P: positive class size (must be on the same scale as kappa)
+    N: negative class size
+    t: cost parameter.
+    pnt: point in ROC space.
+    """
     if(threeD==False):
         if(t==1):
             h=pnt[0]
@@ -380,6 +389,13 @@ def get_right_partial_endpoint(alpha,kappa,P,N,t,pnt, threeD=False):
 
 
 def partial_curve(roc_curve,alpha,kappa,P,N):
+    """Get the portion of the roc curve in the feasible region.
+    Arguments:
+    roc_curve: an roc curve expressed as a DataFrame with tpr and fpr columns.
+    alpha: Minimum precision.
+    kappa: maximum capacity for positive predictions.
+    P: Positive class size (must be on the same scale as kappa)
+    N: Negative class size"""
     partial_curve=roc_curve[(roc_curve["tpr"]>=alpha*N*roc_curve["fpr"]/((1-alpha)*P)) & (roc_curve["tpr"]<=(kappa-N*roc_curve["fpr"])/P)]
 
     hull=ConvexHull(partial_curve.to_numpy())
@@ -387,6 +403,9 @@ def partial_curve(roc_curve,alpha,kappa,P,N):
     return partial_curve.iloc[inds,:].sort_values(by="fpr",ascending=False).reset_index(drop=True)
 
 def get_curve(name):
+    """Return one of the ROC curves reconstructed from Edelson in Ratigan et al.'s Partial VOROS paper
+    Parameter:
+    name: a string representing one of these curves."""
     if(name=="NEWS"):
         return pd.read_csv("./edelson_curve_data/lightblue_roc_edelson.csv")
     elif(name=="NEWS2"):

@@ -379,6 +379,56 @@ class ROCSupport(Scene):
         self.add(display_t,iso_line)
         self.play(s.animate.set_value(1),display_t.tracker.animate.set_value(1), run_time=15,rate_func=linear)
 
+class ROC2Dto3D(ThreeDScene):
+
+    """Animate the Supporting line to an ROC curve, then rotate to a 3D view and trace out the surface
+    todo: Decide how to change from 2D to 3D and implement."""
+
+    def construct(self):
+        s=ValueTracker()
+        axes=ThreeDAxes(
+            x_range=(0,1,0.2),x_length=3,
+            y_range=(0,1,0.2),y_length=3,
+            z_range=(0,1,0.2),z_length=3
+        )
+
+        iso_line_2D=always_redraw(
+            lambda: get_isoperformance_line_from_curve(
+                axes,
+                roc_curve,
+                T=s.get_value(),
+                threeD=False)
+        )
+
+        x_vals = np.array([1,0.5,0])
+        y_vals = np.array([1,0.75,0])
+
+        graph = axes.plot_line_graph(
+                    x_values=x_vals, 
+                    y_values=y_vals,
+                    line_color=WHITE,
+                    add_vertex_dots=False
+                    )
+        
+
+        poly = Polygon(
+                    axes.c2p([0,0,0]),
+                    axes.c2p([0,1,0]),
+                    axes.c2p([1,1,0]),
+                    axes.c2p([1,0,0])
+                ,
+                fill_color=RED,
+                fill_opacity=0.5)
+
+        self.add(poly)
+        self.add(graph)
+        self.add(iso_line_2D)
+
+        self.set_camera_orientation(theta=-90 * DEGREES, phi=0 * DEGREES)
+        
+        self.play(s.animate.set_value(1), run_time=15,rate_func=linear)
+        
+
 class TriSurface(ThreeDScene):
     """PLot and show surface associated to triangular domains."""
     def construct(self):
@@ -864,7 +914,90 @@ class ParameterizingCostParameter(Scene):
         self.play(vt.animate.set_value(1), run_time=15)
         
 
+class AlternativeParameterization(Scene):
+    """Animation showing how variability in cost and class ratios impact isoperformance lines."""
+    def get_t_from_ratios(self,cost_ratio, class_ratio):
+        return cost_ratio/(cost_ratio+class_ratio)
 
+    def circ_pnt_path(self,t):
+            return (np.cos(2*np.pi*t)/2+1,np.sin(2*np.pi*t)/2+1)
+
+    def construct(self):
+
+        ratio_plane=Axes(
+            x_range=(0,3,1),x_length=3,
+            y_range=(0,3,1),y_length=3,
+            axis_config={"include_numbers": True}
+            )
+    
+        roc_plane=Axes(
+            x_range=[0,1,0.2], x_length=3,
+            y_range=[0,1,0.2], y_length=3,
+            tips=True,
+            axis_config={"include_numbers":True}
+            )
+        area_axes=Axes(
+            x_range=[0,1,0.2], x_length=3,
+            y_range=[0,1,0.2],y_length=3,
+            tips=True,
+            axis_config={"include_numbers": True}
+        )
+
+        VGroup(ratio_plane,roc_plane,area_axes).arrange(buff=0.75)
+
+        roc_pnt=Dot(roc_plane.c2p(0.5,0.75))
+
+
+        vt=ValueTracker(0)
+
+        ratio_pnt=always_redraw(
+            lambda: Dot(ratio_plane.c2p(self.circ_pnt_path(vt.get_value())),color=YELLOW)
+        )
+
+        ratio_circ=ratio_plane.plot_parametric_curve(
+            lambda t:
+            self.circ_pnt_path(t)
+        )
+
+        iso_line=always_redraw(
+            lambda: DashedLine(
+                            start=roc_plane.c2p(
+                                get_left_endpoint(
+                                    (0.5,0.75),
+                                    self.get_t_from_ratios(
+                                        ratio_plane.p2c(ratio_pnt.get_center())[0], 
+                                        ratio_plane.p2c(ratio_pnt.get_center())[1]
+                                        )
+                                  )
+                                    ),
+                            end=roc_plane.c2p(
+                                get_right_endpoint(
+                                    (0.5,0.75),
+                                    self.get_t_from_ratios(cost_ratio=ratio_plane.p2c(ratio_pnt.get_center())[0],class_ratio=ratio_plane.p2c(ratio_pnt.get_center())[1])))
+                        )
+        )
+
+        lesser_area = always_redraw(
+            lambda: Dot(area_axes.c2p([vt.get_value(),area_dist(cost(pnt=(0.5,0.75),T=self.get_t_from_ratios(cost_ratio=ratio_plane.p2c(ratio_pnt.get_center())[0], class_ratio=ratio_plane.p2c(ratio_pnt.get_center())[1])),t=self.get_t_from_ratios(cost_ratio=ratio_plane.p2c(ratio_pnt.get_center())[0], class_ratio=ratio_plane.p2c(ratio_pnt.get_center())[1])),0]), color=RED)
+        )
+
+        area_curve=TracedPath(lesser_area.get_center,stroke_color=RED)
+
+        roc_x_label=Tex("x").move_to(roc_plane.c2p(1.1,0,0))
+        roc_y_label=Tex("y").move_to(roc_plane.c2p([0,1.1,0]))
+        ratio_x_label=Tex("cost ratio").move_to(ratio_plane.c2p([1.5,-1,0]))
+        ratio_y_label=Tex("class ratio").rotate(PI/2).move_to(ratio_plane.c2p([-1,1.5,0]))
+        area_x_label=Tex("T").move_to(area_axes.c2p([1.1,0,0]))
+        area_y_label=Tex("Area").move_to(area_axes.c2p(0,1.1,0))
+                    
+
+        result=VGroup(iso_line,ratio_pnt,ratio_circ,roc_pnt,ratio_plane,roc_plane,area_axes,area_curve,roc_x_label,roc_y_label,ratio_x_label,ratio_y_label,area_x_label,area_y_label,lesser_area)
+
+        self.add(result)
+        self.play(vt.animate.set_value(1), run_time=15)
+        
+    
+    
 
         
 
