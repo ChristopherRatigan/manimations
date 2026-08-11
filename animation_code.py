@@ -392,6 +392,10 @@ class ROC2Dto3D(ThreeDScene):
             z_range=(0,1,0.2),z_length=3
         )
 
+        axes.move_to(DOWN)
+
+        roc_curve=pd.DataFrame({"fpr":[1,0.5,0],"tpr":[1,0.75,0]})
+
         iso_line_2D=always_redraw(
             lambda: get_isoperformance_line_from_curve(
                 axes,
@@ -400,14 +404,24 @@ class ROC2Dto3D(ThreeDScene):
                 threeD=False)
         )
 
-        x_vals = np.array([1,0.5,0])
-        y_vals = np.array([1,0.75,0])
+        iso_line_3D=always_redraw(
+            lambda: get_isoperformance_line_from_curve(
+                axes,
+                roc_curve,
+                T=s.get_value(),
+                threeD=True
+            )
+        )
+
+        x_label=Tex("x").move_to(axes.c2p(1.2,0,0.1))
+        y_label=Tex("y").move_to(axes.c2p([0,1.2,0.1]))
+        z_label=Tex("t").move_to(axes.c2p([0,0.1,1.2]))
 
         graph = axes.plot_line_graph(
-                    x_values=x_vals, 
-                    y_values=y_vals,
+                    x_values=roc_curve["fpr"], 
+                    y_values=roc_curve["tpr"],
                     line_color=WHITE,
-                    add_vertex_dots=False
+                    add_vertex_dots=True
                     )
         
 
@@ -423,10 +437,35 @@ class ROC2Dto3D(ThreeDScene):
         self.add(poly)
         self.add(graph)
         self.add(iso_line_2D)
+        self.add_fixed_orientation_mobjects(x_label,y_label)
+
+        self.camera.set_focal_distance(10000)
 
         self.set_camera_orientation(theta=-90 * DEGREES, phi=0 * DEGREES)
         
-        self.play(s.animate.set_value(1), run_time=15,rate_func=linear)
+        self.play(s.animate.set_value(1), run_time=5,rate_func=linear)
+
+        self.wait()
+
+        phi, theta, focal_distance, gamma, distance_to_origin=self.camera.get_value_trackers()
+
+        self.play(theta.animate.set_value(45*DEGREES),phi.animate.set_value(45*DEGREES), run_time=3)
+
+        self.play(FadeIn(axes),run_time=1)
+        self.add_fixed_orientation_mobjects(z_label)
+        self.wait()
+
+        self.remove(iso_line_2D)
+
+        s.set_value(0)
+
+        self.add(iso_line_3D)
+
+        self.wait()
+
+
+
+        self.play(s.animate.set_value(1), run_time=5)
         
 
 class TriSurface(ThreeDScene):
@@ -1393,7 +1432,42 @@ class PlotEdelsonPartialSurfaces(ThreeDScene):
         self.stop_ambient_camera_rotation()
 
         
+class ExtrudeROCSurface(ThreeDScene):
+    """Animate the ROC Surface (currently over a point) lifting out of ROC Space."""
+    def construct(self):
+        pnt = np.array((0.5,0.75,0))
 
+        axes=ThreeDAxes(
+            x_range=(0,1,0.2),x_length=3,
+            y_range=(0,1,0.2),y_length=3,
+            z_range=(0,1,0.2),z_length=3
+        )
+
+        def plot_surface(pnt,t_low,t_high):
+            result=VGroup()
+            triangles=[(pnt,np.array((0,pnt[1],0)),np.array(get_left_endpoint(pnt,t_high))),(pnt,np.array((1,pnt[1],0)),np.array(get_right_endpoint(pnt,t_high)))]
+            for triangle in triangles:
+                divided = subdivide_tri(*triangle,eps=0.01)
+                for subtriangle in divided:
+                    result.add(Surface(
+                        lambda u,v: axes.c2p(roc_surface(uv_to_tri(u,v,tri=subtriangle),pivot=triangle[0])),
+                        u_range=(0,1),v_range=(0,1),checkerboard_colors=[BLUE]
+                    ))
+            return result
+
+        vt=ValueTracker()
+
+        surf=always_redraw(
+            lambda: plot_surface(pnt,0,vt.get_value())
+        )
+
+        self.set_camera_orientation(phi=30*DEGREES, theta=45*DEGREES)
+        self.add(axes)
+        self.add(surf)
+        self.play(vt.animate.set_value(1), run_time=1)
+
+
+            
         
 
         

@@ -120,17 +120,23 @@ def get_isoperformance_line_from_curve(axes,roc_curve,T,threeD=False):
     - The right endpoint of the isoperformance line as a Dot.
     - The operating point on the curve as a Dot."""
     result = VGroup()
-    pnt=get_best_pnt(roc_curve,T,threeD=threeD)
-    left=get_left_endpoint(pnt,T,threeD=threeD)
-    right=get_right_endpoint(pnt,T,threeD=threeD)
+    pnt=get_best_pnt(roc_curve,T,threeD=True)
+    left=get_left_endpoint(pnt,T,threeD=True)
+    right=get_right_endpoint(pnt,T,threeD=True)
     line = DashedLine(
         start=axes.c2p(left),
         end=axes.c2p(right)
     )
     result.add(line)
-    result.add(Dot(axes.c2p (left),color=BLUE))
-    result.add(Dot(axes.c2p(right),color=BLUE))
-    result.add(Dot(axes.c2p(pnt),color=BLUE))
+    if(threeD==False):
+        result.add(Dot(axes.c2p(left),color=BLUE))
+        result.add(Dot(axes.c2p(right),color=BLUE))
+        result.add(Dot(axes.c2p(pnt),color=BLUE))
+    else:
+        result.add(Dot3D(axes.c2p(left),color=BLUE))
+        result.add(Dot3D(axes.c2p(right),color=BLUE))
+        result.add(Dot3D(axes.c2p(pnt),color=BLUE))
+        result.add(get_vertical_segments(roc_curve,axes))
     return result
 
 def get_triangles_from_curve(roc_curve,t_low,t_high):
